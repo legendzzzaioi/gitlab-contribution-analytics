@@ -8,11 +8,30 @@ const loading = ref(true)
 const groups = ref([])
 const projects = ref([])
 const users = ref([])
-const today = new Date().toISOString().slice(0, 10)
-const monthAgo = new Date(Date.now() - 29 * 86400000).toISOString().slice(0, 10)
+
+// 获取默认日期范围：近一年
+function getDefaultDateRange() {
+  const today = new Date()
+  const from = new Date(today)
+
+  from.setFullYear(from.getFullYear() - 1)
+
+  const format = date => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, '0')
+    const day = String(date.getDate()).padStart(2, '0')
+    return `${year}-${month}-${day}`
+  }
+
+  return {
+    from: format(from),
+    to: format(today),
+  }
+}
+
+// 筛选条件
 const filters = reactive({
-  from: monthAgo,
-  to: today,
+  ...getDefaultDateRange(),
   groupId: '',
   projectId: '',
   userId: '',
@@ -42,12 +61,12 @@ function apply() {
 // 重置筛选条件
 function reset() {
   Object.assign(filters, {
-    from: monthAgo,
-    to: today,
+    ...getDefaultDateRange(),
     groupId: '',
     projectId: '',
     userId: '',
   })
+
   apply()
 }
 

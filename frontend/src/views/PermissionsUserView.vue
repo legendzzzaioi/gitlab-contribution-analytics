@@ -607,8 +607,8 @@ onMounted(loadUsers)
   width: 38px;
   height: 38px;
   border-radius: 9px;
-  background: #e6f6f3;
-  color: #178a70;
+  background: #edf2ff;
+  color: #426de0;
 }
 
 .page-title h2 {
@@ -643,7 +643,7 @@ onMounted(loadUsers)
 }
 
 .search-box:focus-within {
-  border-color: #178a70;
+  border-color: #426de0;
 }
 
 .search-box input {
@@ -675,8 +675,8 @@ onMounted(loadUsers)
 
 .search-btn {
   padding: 0 16px;
-  background: #178a70;
-  border-color: #178a70;
+  background: #426de0;
+  border-color: #426de0;
   color: #fff;
 }
 
@@ -761,8 +761,8 @@ onMounted(loadUsers)
   height: 36px;
   flex-shrink: 0;
   border-radius: 50%;
-  background: #e6f6f3;
-  color: #178a70;
+  background: #edf2ff;
+  color: #426de0;
   font-size: 14px;
   font-weight: 600;
 }
@@ -969,7 +969,7 @@ a.resource-name:hover {
 }
 
 .level-tag.developer {
-  color: #178a70;
+  color: #426de0;
 }
 
 .level-tag.reporter {
@@ -994,7 +994,7 @@ a.resource-name:hover {
 }
 
 .direct-tag {
-  color: #178a70;
+  color: #426de0;
 }
 
 /* 移动端 */
@@ -1092,7 +1092,7 @@ a.resource-name:hover {
 }
 
 .level-tag.developer {
-  color: #178a70;
+  color: #426de0;
 }
 
 .level-tag.reporter {
@@ -1117,7 +1117,7 @@ a.resource-name:hover {
 }
 
 .direct-tag {
-  color: #178a70;
+  color: #426de0;
 }
 
 /* 空状态及加载状态 */
@@ -1258,13 +1258,13 @@ a.resource-name:hover {
 }
 
 .page-btn:hover:not(:disabled) {
-  border-color: #178a70;
-  color: #178a70;
+  border-color: #426de0;
+  color: #426de0;
 }
 
 .page-btn.active {
-  border-color: #178a70;
-  background: #178a70;
+  border-color: #426de0;
+  background: #426de0;
   color: #fff;
 }
 

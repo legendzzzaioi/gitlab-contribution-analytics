@@ -1,7 +1,7 @@
 import { createRouter, createWebHistory } from 'vue-router'
 const DashboardView = () => import('./views/DashboardView.vue')
-const ContributionsView = () => import('./views/ContributionsView.vue')
-const CommitsView = () => import('./views/CommitsView.vue')
+const CommitsDashboardView = () => import('./views/CommitsDashboardView.vue')
+const ProjectContributionsView = () => import('./views/ProjectDashboardView.vue')
 const SyncView = () => import('./views/SyncView.vue')
 const SettingsView = () => import('./views/SettingsView.vue')
 const LoginView = () => import('./views/LoginView.vue')
@@ -12,9 +12,9 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', component: LoginView, meta: { public: true } },
-    { path: '/', component: DashboardView, meta: { title: '总览' } },
-    { path: '/contributions', component: ContributionsView, meta: { title: '贡献者' } },
-    { path: '/commits', component: CommitsView, meta: { title: '提交明细' } },
+    { path: '/', component: DashboardView, meta: { title: '部门总览' } },
+    { path: '/project-overview', component: ProjectContributionsView, meta: { title: '项目总览' } },
+    { path: '/contributions-overview', component: CommitsDashboardView, meta: { title: '个人总览' } },
     { path: '/sync', component: SyncView, meta: { title: '同步中心' } },
     { path: '/settings', component: SettingsView, meta: { title: '数据源配置' } },
     { path: '/permissions/tree', component: PermissionsTreeView, meta: { title: '群组权限' } },

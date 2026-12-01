@@ -1,19 +1,29 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { BarChart3, UsersRound, GitCommitHorizontal, RefreshCw, Settings, LogOut, Menu } from 'lucide-vue-next'
+import {
+  Building2,
+  ChartNoAxesCombined,
+  UserRound,
+  GitCommitHorizontal,
+  FolderGit2,
+  Network,
+  UserCog,
+  RefreshCw,
+  SlidersHorizontal,
+} from 'lucide-vue-next'
 
 const route = useRoute()
 const router = useRouter()
 const isLogin = computed(() => route.path === '/login')
 const links = [
-  { to: '/', label: '总览', icon: BarChart3 },
-  { to: '/contributions', label: '贡献者', icon: UsersRound },
-  { to: '/commits', label: '提交明细', icon: GitCommitHorizontal },
-  { to: '/permissions/tree', label: '群组权限', icon: UsersRound },
-  { to: '/permissions/user', label: '人员权限', icon: UsersRound },
+  { to: '/', label: '部门总览', icon: Building2 },
+  { to: '/project-overview', label: '项目总览', icon: FolderGit2 },
+  { to: '/contributions-overview', label: '个人总览', icon: ChartNoAxesCombined },
+  { to: '/permissions/tree', label: '群组权限', icon: Network },
+  { to: '/permissions/user', label: '人员权限', icon: UserCog },
   { to: '/sync', label: '同步中心', icon: RefreshCw },
-  { to: '/settings', label: '数据源配置', icon: Settings }
+  { to: '/settings', label: '数据源配置', icon: SlidersHorizontal },
 ]
 function logout() { localStorage.removeItem('analytics_token'); router.push('/login') }
 </script>

@@ -17,7 +17,8 @@ import {
   ChevronUp,
   GitCommit, 
   HardDrive, 
-  CalendarDays
+  CalendarDays,
+  UserRound
 } from 'lucide-vue-next'
 
 const groups = ref([])
@@ -379,7 +380,14 @@ onMounted(load)
 
             <tbody>
               <tr v-for="m in activeGroupMembers" :key="m.id">
-                <td>{{ m.userName }}</td>
+              <td>
+                <span class="member-name">
+                  <span class="member-avatar">
+                    {{ (m.userName || '?').charAt(0) }}
+                  </span>
+                  <span>{{ m.userName }}</span>
+                </span>
+              </td>
                 <td>@{{ m.username }}</td>
                 <td>
                   <span :class="['tag', levelClass(m.accessLevel)]">
@@ -501,7 +509,14 @@ onMounted(load)
                   v-for="m in getProjectMembers(p.gitlabId)"
                   :key="m.id"
                 >
-                  <td>{{ m.userName }}</td>
+                  <td>
+                    <span class="member-name">
+                      <span class="member-avatar">
+                        {{ (m.userName || '?').charAt(0) }}
+                      </span>
+                      <span>{{ m.userName }}</span>
+                    </span>
+                  </td>
                   <td>@{{ m.username }}</td>
                   <td>
                     <span :class="['tag', levelClass(m.accessLevel)]">
@@ -1012,6 +1027,34 @@ onMounted(load)
   .project-panel {
     overflow-x: auto;
   }
+}
+
+/* ==============================
+   成员名称样式
+============================== */
+.member-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.member-avatar {
+  display: inline-flex;
+  width: 28px;
+  height: 28px;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #dbeafe;
+  color: #2563eb;
+  border: 1px solid #bfdbfe;
+  font-size: 12px;
+  font-weight: 600;
+  text-transform: uppercase;
 }
 </style>
 

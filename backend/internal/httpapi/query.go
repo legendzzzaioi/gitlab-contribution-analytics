@@ -71,7 +71,7 @@ func parseFilters(c *gin.Context) (filters, error) {
 func filteredCommits(db *gorm.DB, f filters) *gorm.DB {
 	q := db.Model(&model.Commit{}).
 		Joins("JOIN projects ON projects.id = commits.project_id").
-		Joins("LEFT JOIN `groups` ON `groups`.id = projects.group_id").
+		Joins("LEFT JOIN `groups` AS g ON g.id = projects.group_id").
 		Where("commits.is_merge = ?", false)
 	if f.From != nil {
 		q = q.Where("commits.authored_at >= ?", *f.From)
@@ -80,7 +80,7 @@ func filteredCommits(db *gorm.DB, f filters) *gorm.DB {
 		q = q.Where("commits.authored_at < ?", *f.To)
 	}
 	if f.GroupID != 0 {
-		q = q.Where("`groups`.root_git_lab_id = ?", f.GroupID)
+		q = q.Where("g.root_git_lab_id = ?", f.GroupID)
 	}
 	if f.ProjectID != 0 {
 		q = q.Where("commits.project_id = ?", f.ProjectID)

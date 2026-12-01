@@ -161,7 +161,12 @@ func (s *SyncService) sync(
 		return fmt.Errorf("创建 GitLab 客户端失败: %w", err)
 	}
 
-	// 3. 解析根 Group ID
+	// 3. 同步整个 GitLab 实例的所有用户
+	if err := s.syncGitLabUsers(ctx, client); err != nil {
+		return fmt.Errorf("同步 GitLab 用户失败: %w", err)
+	}
+
+	// 4. 解析根 Group ID
 	rootIDs, err := parseIDs(setting.RootGroupIDs)
 	if err != nil {
 		return err
@@ -183,7 +188,7 @@ func (s *SyncService) sync(
 		}
 	}
 
-	// 4. 确定提交同步起始时间
+	// 5. 确定提交同步起始时间
 	var since *time.Time
 
 	if !full && setting.LastSuccessAt != nil {
@@ -192,7 +197,7 @@ func (s *SyncService) sync(
 		since = &backfill
 	}
 
-	// 5. 记录本次同步实际获取到的 Group 和 Project。
+	// 6. 记录本次同步实际获取到的 Group 和 Project。
 	// 只有全部同步成功后，才根据这两个集合清理过期数据。
 	syncedGroupIDs := make(map[int64]struct{})
 	syncedProjectIDs := make(map[int64]struct{})
@@ -200,7 +205,7 @@ func (s *SyncService) sync(
 	// 防止多个根 Group 存在重叠范围时重复同步同一个 Project。
 	processedProjectIDs := make(map[int64]struct{})
 
-	// 6. 遍历根 Group
+	// 7. 遍历根 Group
 	for _, rootID := range rootIDs {
 		if err := ctx.Err(); err != nil {
 			return err
@@ -241,7 +246,7 @@ func (s *SyncService) sync(
 			syncedGroupIDs[groupID] = struct{}{}
 		}
 
-		// 7. 同步所有 Group 的成员权限。
+		// 8. 同步所有 Group 的成员权限。
 		// 返回各 Group 的直接成员，用于计算 Project 继承权限。
 		groupMembers, err := s.syncGroupMembers(
 			ctx,
@@ -256,7 +261,7 @@ func (s *SyncService) sync(
 			)
 		}
 
-		// 8. 获取整个 Group 树下的项目。
+		// 9. 获取整个 Group 树下的项目。
 		// 按 GitLab ID 去重，避免父组接口包含子组项目时重复处理。
 		projectMap := make(map[int64]gitlab.Project)
 
@@ -305,7 +310,7 @@ func (s *SyncService) sync(
 			return projects[i].ID < projects[j].ID
 		})
 
-		// 9. 保存 Project 基础信息。
+		// 10. 保存 Project 基础信息。
 		for _, remoteProject := range projects {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -342,7 +347,7 @@ func (s *SyncService) sync(
 			run.ProjectsScanned++
 		}
 
-		// 10. 同步所有 Project 成员权限。
+		// 11. 同步所有 Project 成员权限。
 		if err := s.syncProjectMembers(
 			ctx,
 			client,
@@ -357,7 +362,7 @@ func (s *SyncService) sync(
 			)
 		}
 
-		// 11. 同步项目提交记录。
+		// 12. 同步项目提交记录。
 		for _, remoteProject := range projects {
 			if err := ctx.Err(); err != nil {
 				return err
@@ -414,7 +419,7 @@ func (s *SyncService) sync(
 		}
 	}
 
-	// 12. 所有根 Group 的数据均同步成功后，再清理过期数据。
+	// 13. 所有根 Group 的数据均同步成功后，再清理过期数据。
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -1281,6 +1286,144 @@ func (s *SyncService) syncGroupTree(
 			return err
 		}
 	}
+
+	return nil
+}
+
+// upsertGitLabUser 插入或更新 GitLab 用户
+func (s *SyncService) upsertGitLabUser(remote gitlab.User) error {
+	email := strings.ToLower(strings.TrimSpace(remote.Email))
+
+	// 没有可用邮箱时跳过，不使用 public_email 冒充登录邮箱。
+	if email == "" {
+		return nil
+	}
+
+	gitLabUserID := remote.ID
+
+	var user model.User
+
+	// 1. 优先通过 GitLab User ID 查找，处理邮箱变更。
+	err := s.db.
+		Where("git_lab_user_id = ?", remote.ID).
+		First(&user).Error
+
+	if err != nil && err != gorm.ErrRecordNotFound {
+		return fmt.Errorf("查询 GitLab 用户 ID %d 失败: %w", remote.ID, err)
+	}
+
+	// 2. GitLab ID 未匹配到，再通过邮箱匹配。
+	if err == gorm.ErrRecordNotFound {
+		err = s.db.
+			Where("email = ?", email).
+			First(&user).Error
+
+		if err != nil && err != gorm.ErrRecordNotFound {
+			return fmt.Errorf("查询用户邮箱 %s 失败: %w", email, err)
+		}
+	}
+
+	// 3. 邮箱已被其他 GitLab 账号绑定，不能覆盖。
+	if err == nil &&
+		user.GitLabUserID != nil &&
+		*user.GitLabUserID != remote.ID {
+		return fmt.Errorf(
+			"邮箱 %s 已绑定其他 GitLab 用户，localGitLabUserID=%d, remoteGitLabUserID=%d",
+			email,
+			*user.GitLabUserID,
+			remote.ID,
+		)
+	}
+
+	updates := map[string]interface{}{
+		"git_lab_user_id": &gitLabUserID,
+		"is_git_lab_user": true,
+		"name":            remote.Name,
+		"username":        remote.Username,
+		"email":           email,
+		"avatar_url":      remote.AvatarURL,
+		"is_bot":          remote.Bot,
+		"updated_at":      time.Now(),
+	}
+
+	// 4. 已存在则更新。
+	if err == nil {
+		if err := s.db.
+			Model(&model.User{}).
+			Where("id = ?", user.ID).
+			Updates(updates).Error; err != nil {
+			return fmt.Errorf("更新 GitLab 用户 %d 失败: %w", remote.ID, err)
+		}
+
+		return nil
+	}
+
+	// 5. 不存在则新增。
+	user = model.User{
+		GitLabUserID: &gitLabUserID,
+		IsGitLabUser: true,
+		Name:         remote.Name,
+		Username:     remote.Username,
+		Email:        email,
+		AvatarURL:    remote.AvatarURL,
+		IsBot:        remote.Bot,
+	}
+
+	if err := s.db.Create(&user).Error; err != nil {
+		return fmt.Errorf("新增 GitLab 用户 %d (%s) 失败: %w",
+			remote.ID, email, err)
+	}
+
+	return nil
+}
+
+// syncGitLabUsers 同步整个 GitLab 实例的所有用户
+func (s *SyncService) syncGitLabUsers(ctx context.Context, client *gitlab.Client) error {
+	users, err := client.ListUsers(ctx)
+	if err != nil {
+		return fmt.Errorf("获取 GitLab 用户列表失败: %w", err)
+	}
+
+	var syncedIDs []int64
+	synced, skipped := 0, 0
+
+	for _, remote := range users {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+
+		if strings.TrimSpace(remote.Email) == "" {
+			skipped++
+			continue
+		}
+
+		if err := s.upsertGitLabUser(remote); err != nil {
+			return fmt.Errorf("同步 GitLab 用户 %d（%s）失败: %w",
+				remote.ID, remote.Username, err)
+		}
+
+		syncedIDs = append(syncedIDs, remote.ID)
+		synced++
+	}
+
+	// 将本次 GitLab 用户列表中不存在的用户取消 GitLab 标记。
+	query := s.db.Model(&model.User{}).
+		Where("is_git_lab_user = ?", true)
+
+	if len(syncedIDs) > 0 {
+		query = query.Where("git_lab_user_id NOT IN ?", syncedIDs)
+	}
+
+	if err := query.Updates(map[string]interface{}{
+		"is_git_lab_user": false,
+		"git_lab_user_id": nil,
+		"updated_at":      time.Now(),
+	}).Error; err != nil {
+		return fmt.Errorf("清理已不存在的 GitLab 用户标记失败: %w", err)
+	}
+
+	fmt.Printf("GitLab 用户同步完成: 获取 %d 个，成功 %d 个，跳过 %d 个（无邮箱）\n",
+		len(users), synced, skipped)
 
 	return nil
 }

@@ -116,6 +116,16 @@ func (s *Server) listGroups(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"items": groups})
 }
 
+// listAllGroups 获取所有组列表（包括子组）
+func (s *Server) listAllGroups(c *gin.Context) {
+	var groups []model.Group
+	if err := s.db.Order("name").Find(&groups).Error; err != nil {
+		internalError(c, err)
+		return
+	}
+	c.JSON(http.StatusOK, gin.H{"items": groups})
+}
+
 // listProjects 获取项目列表
 func (s *Server) listProjects(c *gin.Context) {
 	var projects []model.Project
@@ -133,7 +143,7 @@ func (s *Server) listProjects(c *gin.Context) {
 // listUsers 获取用户列表
 func (s *Server) listUsers(c *gin.Context) {
 	var users []model.User
-	if err := s.db.Order("name").Find(&users).Error; err != nil {
+	if err := s.db.Where("is_git_lab_user = ?", true).Where("is_bot = ?", false).Order("email").Where("is_hidden = ?", false).Find(&users).Error; err != nil {
 		internalError(c, err)
 		return
 	}

@@ -107,6 +107,19 @@ type Branch struct {
 	WebURL    string `json:"web_url"`
 }
 
+// User GitLab 用户信息
+type User struct {
+	ID          int64     `json:"id"`
+	Name        string    `json:"name"`
+	Username    string    `json:"username"`
+	Email       string    `json:"email"`
+	PublicEmail string    `json:"public_email"`
+	AvatarURL   string    `json:"avatar_url"`
+	State       string    `json:"state"`
+	Bot         bool      `json:"bot"`
+	CreatedAt   time.Time `json:"created_at"`
+}
+
 // New 创建 GitLab API 客户端
 func New(baseURL, token string) (*Client, error) {
 	baseURL = strings.TrimRight(strings.TrimSpace(baseURL), "/")
@@ -500,4 +513,31 @@ func (c *Client) GetProject(ctx context.Context, projectID int64) (*Project, err
 	}
 
 	return &project, nil
+}
+
+// ListUsers 获取 GitLab 实例的所有用户
+func (c *Client) ListUsers(ctx context.Context) ([]User, error) {
+	var result []User
+
+	q := url.Values{
+		"per_page": {"100"},
+		"order_by": {"id"},
+		"sort":     {"asc"},
+	}
+
+	err := c.pages(ctx, "/users", q, func(body []byte) error {
+		var page []User
+		if err := json.Unmarshal(body, &page); err != nil {
+			return fmt.Errorf("解析 GitLab 用户数据失败: %w", err)
+		}
+
+		result = append(result, page...)
+		return nil
+	})
+
+	if err != nil {
+		return nil, fmt.Errorf("获取 GitLab 实例用户失败: %w", err)
+	}
+
+	return result, nil
 }

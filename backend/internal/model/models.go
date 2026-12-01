@@ -27,6 +27,7 @@ type Group struct {
 	CreatedAt      time.Time `gorm:"comment:创建时间" json:"createdAt"`                                  // 创建时间
 	UpdatedAt      time.Time `gorm:"comment:更新时间" json:"updatedAt"`                                  // 更新时间
 	Description    string    `gorm:"type:text;comment:组描述" json:"description"`                       // 组描述
+	IsDepartment   bool      `gorm:"default:false;index;comment:是否为部门" json:"isDepartment"`          // 是否为部门
 }
 
 // Project GitLab项目
@@ -51,14 +52,17 @@ type Project struct {
 
 // User GitLab用户
 type User struct {
-	ID        uint      `gorm:"primaryKey;comment:主键" json:"id"`                  // 主键
-	Name      string    `gorm:"size:255;index;comment:用户姓名" json:"name"`          // 用户名
-	Email     string    `gorm:"size:320;uniqueIndex;comment:邮箱（小写）" json:"email"` // 邮箱
-	Username  string    `gorm:"size:255;index;comment:用户名" json:"username"`       // 用户名
-	AvatarURL string    `gorm:"size:1000;comment:头像链接" json:"avatarUrl"`          // 头像URL
-	IsBot     bool      `gorm:"comment:是否为机器人账号" json:"isBot"`                    // 是否为机器人
-	CreatedAt time.Time `gorm:"comment:创建时间" json:"createdAt"`                    // 创建时间
-	UpdatedAt time.Time `gorm:"comment:更新时间" json:"updatedAt"`                    // 更新时间
+	ID           uint      `gorm:"primaryKey;comment:主键" json:"id"`                               // 主键
+	Name         string    `gorm:"size:255;index;comment:用户姓名" json:"name"`                       // 用户名
+	Email        string    `gorm:"size:320;uniqueIndex;comment:邮箱（小写）" json:"email"`              // 邮箱
+	Username     string    `gorm:"size:255;index;comment:用户名" json:"username"`                    // 用户名
+	AvatarURL    string    `gorm:"size:1000;comment:头像链接" json:"avatarUrl"`                       // 头像URL
+	IsBot        bool      `gorm:"comment:是否为机器人账号" json:"isBot"`                                 // 是否为机器人
+	GitLabUserID *int64    `gorm:"uniqueIndex;comment:GitLab 用户 ID" json:"gitlabUserId"`          // GitLab 用户 ID
+	IsGitLabUser bool      `gorm:"default:false;index;comment:是否为 GitLab 用户" json:"isGitLabUser"` // 是否为 GitLab 用户
+	IsHidden     bool      `gorm:"default:false;index;comment:是否隐藏" json:"isHidden"`              // 是否隐藏
+	CreatedAt    time.Time `gorm:"comment:创建时间" json:"createdAt"`                                 // 创建时间
+	UpdatedAt    time.Time `gorm:"comment:更新时间" json:"updatedAt"`                                 // 更新时间
 }
 
 // UserAlias 用户别名
