@@ -24,7 +24,7 @@ services:
       JWT_SECRET: ${JWT_SECRET:-change-this-to-a-random-secret}
       ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-change-me-now}
-      SYNC_CRON: ${SYNC_CRON:-0 */12 * * *}
+      SYNC_CRON: ${SYNC_CRON:-20 */12 * * *}
       TZ: ${TZ:-Asia/Shanghai}
     depends_on:
       mysql:

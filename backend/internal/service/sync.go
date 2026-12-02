@@ -1377,6 +1377,16 @@ func (s *SyncService) upsertGitLabUser(remote gitlab.User) error {
 	return nil
 }
 
+// hideGitLabUser 将 GitLab 被禁用用户标记为隐藏。
+func (s *SyncService) hideGitLabUser(gitLabUserID int64) error {
+	return s.db.Model(&model.User{}).
+		Where("git_lab_user_id = ?", gitLabUserID).
+		Updates(map[string]interface{}{
+			"is_hidden":  true,
+			"updated_at": time.Now(),
+		}).Error
+}
+
 // syncGitLabUsers 同步整个 GitLab 实例的所有用户
 func (s *SyncService) syncGitLabUsers(ctx context.Context, client *gitlab.Client) error {
 	users, err := client.ListUsers(ctx)
@@ -1384,25 +1394,51 @@ func (s *SyncService) syncGitLabUsers(ctx context.Context, client *gitlab.Client
 		return fmt.Errorf("获取 GitLab 用户列表失败: %w", err)
 	}
 
-	var syncedIDs []int64
-	synced, skipped := 0, 0
+	var seenIDs []int64
+	synced, disabled, skipped := 0, 0, 0
 
 	for _, remote := range users {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 
+		// 记录 GitLab 中实际存在的所有用户，包括禁用和无邮箱用户。
+		seenIDs = append(seenIDs, remote.ID)
+
+		// 非 active 状态的用户统一隐藏。
+		if !strings.EqualFold(
+			strings.TrimSpace(remote.State),
+			"active",
+		) {
+			if err := s.hideGitLabUser(remote.ID); err != nil {
+				return fmt.Errorf(
+					"隐藏 GitLab 用户 %d（%s）失败: %w",
+					remote.ID,
+					remote.Username,
+					err,
+				)
+			}
+
+			disabled++
+			continue
+		}
+
+		// 没有可用邮箱的用户跳过。
 		if strings.TrimSpace(remote.Email) == "" {
 			skipped++
 			continue
 		}
 
+		// 同步正常用户。
 		if err := s.upsertGitLabUser(remote); err != nil {
-			return fmt.Errorf("同步 GitLab 用户 %d（%s）失败: %w",
-				remote.ID, remote.Username, err)
+			return fmt.Errorf(
+				"同步 GitLab 用户 %d（%s）失败: %w",
+				remote.ID,
+				remote.Username,
+				err,
+			)
 		}
 
-		syncedIDs = append(syncedIDs, remote.ID)
 		synced++
 	}
 
@@ -1410,8 +1446,8 @@ func (s *SyncService) syncGitLabUsers(ctx context.Context, client *gitlab.Client
 	query := s.db.Model(&model.User{}).
 		Where("is_git_lab_user = ?", true)
 
-	if len(syncedIDs) > 0 {
-		query = query.Where("git_lab_user_id NOT IN ?", syncedIDs)
+	if len(seenIDs) > 0 {
+		query = query.Where("git_lab_user_id NOT IN ?", seenIDs)
 	}
 
 	if err := query.Updates(map[string]interface{}{
@@ -1422,8 +1458,8 @@ func (s *SyncService) syncGitLabUsers(ctx context.Context, client *gitlab.Client
 		return fmt.Errorf("清理已不存在的 GitLab 用户标记失败: %w", err)
 	}
 
-	fmt.Printf("GitLab 用户同步完成: 获取 %d 个，成功 %d 个，跳过 %d 个（无邮箱）\n",
-		len(users), synced, skipped)
+	fmt.Printf("GitLab 用户同步完成: 获取 %d 个，成功 %d 个，跳过 %d 个（无邮箱），隐藏 %d 个（非 active 状态）\n",
+		len(users), synced, skipped, disabled)
 
 	return nil
 }

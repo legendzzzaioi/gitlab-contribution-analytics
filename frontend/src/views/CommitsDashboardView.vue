@@ -1,9 +1,9 @@
-
 <script setup>
 import { computed, ref, onMounted, onBeforeUnmount, nextTick } from 'vue'
 import {
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Search,
   Users,
   Activity,
@@ -628,7 +628,14 @@ onBeforeUnmount(() => {
                   @click.stop="toggleProjectDetails(row, $event)"
                 >
                   <FolderGit2 :size="14" />
-                  {{ formatNumber(row.projects) }}
+                  {{ formatNumber(row.projects) }} 个
+                  <ChevronDown
+                    :size="13"
+                    class="dashboard-project-count-arrow"
+                    :class="{
+                      'is-rotated': activeProjectUser === getProjectUserKey(row)
+                    }"
+                  />
                 </button>
 
                 <span v-else class="dashboard-project-count">
@@ -775,7 +782,7 @@ onBeforeUnmount(() => {
                 </div>
 
                 <div class="dashboard-project-tooltip-group">
-                  {{ project.groupName || '未分组' }}
+                  {{ project.path || '暂无项目路径' }}
                 </div>
               </a>
             </div>
@@ -1173,10 +1180,11 @@ onBeforeUnmount(() => {
   padding: 4px 0;
   border: 0;
   background: transparent;
-  color: #697891;
+  color: #426de0;
   font-family: inherit;
   font-size: 12px;
   cursor: default;
+  transition: color 0.18s;
 }
 
 .dashboard-project-count.has-project-details {
@@ -1185,7 +1193,16 @@ onBeforeUnmount(() => {
 
 .dashboard-project-count.has-project-details:hover,
 .dashboard-project-count.is-active {
-  color: #426de0;
+  color: #315fcf;
+}
+
+.dashboard-project-count-arrow {
+  flex-shrink: 0;
+  transition: transform 0.18s;
+}
+
+.dashboard-project-count-arrow.is-rotated {
+  transform: rotate(180deg);
 }
 
 /* =========================

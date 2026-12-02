@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Activity,
   PieChart,
+  Users,
 } from 'lucide-vue-next'
 import { api, queryString } from '../api.js'
 import FilterBar from '../components/FilterBar.vue'
@@ -405,8 +406,8 @@ const changesOption = computed(() => {
   }
 })
 
-
 // ==================== 贡献者列表 ====================
+
 function getContributorNames(row) {
   if (!row?.contributorNames) {
     return []
@@ -660,13 +661,23 @@ function getContributorNames(row) {
               <!-- 贡献者人数及悬浮列表 -->
               <td>
                 <div
-                  class="contributor-hover"
+                  class="department-contributor-hover"
                   @mouseenter="activeContributor = row.projectId"
                   @mouseleave="activeContributor = null"
                 >
-                  <span class="contributor-count">
+                  <span
+                    class="department-contributor-count"
+                    :class="{
+                      'is-disabled': !getContributorNames(row).length
+                    }"
+                  >
+                    <Users :size="14" />
                     {{ formatNumber(row.contributors) }} 人
-                    <ChevronDown :size="13" />
+
+                    <ChevronDown
+                      v-if="getContributorNames(row).length"
+                      :size="13"
+                    />
                   </span>
 
                   <div
@@ -674,23 +685,23 @@ function getContributorNames(row) {
                       activeContributor === row.projectId &&
                       getContributorNames(row).length
                     "
-                    class="contributor-popover"
+                    class="department-contributor-popover"
                   >
-                    <div class="popover-header">
+                    <div class="department-popover-header">
                       <strong>项目贡献者</strong>
 
                       <span>
-                        {{ row.contributors }} 人
+                        {{ formatNumber(row.contributors) }} 人
                       </span>
                     </div>
 
-                    <div class="contributor-list">
+                    <div class="department-contributor-list">
                       <span
                         v-for="(name, index) in getContributorNames(row)"
                         :key="`${row.projectId}-${index}`"
-                        class="contributor-tag"
+                        class="department-contributor-tag"
                       >
-                        <span class="contributor-avatar">
+                        <span class="department-contributor-avatar">
                           {{ name.slice(0, 1) }}
                         </span>
 
@@ -1126,29 +1137,34 @@ function getContributorNames(row) {
 }
 
 /* =========================
-   贡献者悬浮框
+   贡献者悬浮列表
 ========================= */
 
-.contributor-hover {
+.department-contributor-hover {
   position: relative;
   display: inline-block;
 }
 
-.contributor-count {
+.department-contributor-count {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   color: #426de0;
   cursor: pointer;
   font-weight: 500;
   white-space: nowrap;
 }
 
-.contributor-count:hover {
+.department-contributor-count:hover {
   color: #315fcf;
 }
 
-.contributor-popover {
+.department-contributor-count.is-disabled {
+  color: #606266;
+  cursor: default;
+}
+
+.department-contributor-popover {
   position: absolute;
   z-index: 100;
   top: calc(100% + 10px);
@@ -1157,46 +1173,53 @@ function getContributorNames(row) {
   width: 280px;
   max-width: min(280px, 80vw);
   padding: 14px;
-  background: var(--dashboard-surface);
-  border: 1px solid var(--dashboard-line);
+  border: 1px solid #e7ebf2;
   border-radius: 12px;
+  background: #fff;
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.12);
+  white-space: normal;
 }
 
-.popover-header {
+.department-popover-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 10px;
   margin-bottom: 12px;
   font-size: 13px;
 }
 
-.popover-header span {
+.department-popover-header strong {
+  color: #34435c;
+}
+
+.department-popover-header span {
   color: #6b7280;
   font-size: 12px;
 }
 
-.contributor-list {
+.department-contributor-list {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.contributor-tag {
+.department-contributor-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 5px 9px;
-  background: #f3f4f6;
   border-radius: 20px;
-  font-size: 12px;
+  background: #f3f4f6;
   color: #374151;
+  font-size: 12px;
 }
 
-.contributor-avatar {
+.department-contributor-avatar {
   display: inline-flex;
   width: 21px;
   height: 21px;
+  flex: 0 0 21px;
   align-items: center;
   justify-content: center;
   border-radius: 50%;
@@ -1347,7 +1370,7 @@ function getContributorNames(row) {
     justify-content: flex-end;
   }
 
-  .contributor-popover {
+  .department-contributor-popover {
     left: auto;
     right: 0;
     transform: none;

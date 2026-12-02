@@ -1,5 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
-const DashboardView = () => import('./views/DashboardView.vue')
+const DepartmentDashboardView = () => import('./views/DepartmentDashboardView.vue')
 const CommitsDashboardView = () => import('./views/CommitsDashboardView.vue')
 const ProjectContributionsView = () => import('./views/ProjectDashboardView.vue')
 const SyncView = () => import('./views/SyncView.vue')
@@ -12,7 +12,7 @@ const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/login', component: LoginView, meta: { public: true } },
-    { path: '/', component: DashboardView, meta: { title: '部门总览' } },
+    { path: '/', component: DepartmentDashboardView, meta: { title: '部门总览' } },
     { path: '/project-overview', component: ProjectContributionsView, meta: { title: '项目总览' } },
     { path: '/contributions-overview', component: CommitsDashboardView, meta: { title: '个人总览' } },
     { path: '/sync', component: SyncView, meta: { title: '同步中心' } },

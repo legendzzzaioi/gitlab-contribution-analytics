@@ -22,7 +22,7 @@ func Load() Config {
 		JWTSecret:     value("JWT_SECRET", "development-secret-change-me"),                                                        // 环境变量优先，否则使用默认值
 		AdminUsername: value("ADMIN_USERNAME", "admin"),                                                                           // 环境变量优先，否则使用默认值
 		AdminPassword: value("ADMIN_PASSWORD", "change-me-now"),                                                                   // 环境变量优先，否则使用默认值
-		SyncCron:      value("SYNC_CRON", "0 */12 * * *"),                                                                         // 数据库settings表中的配置优先，其次环境变量，否则使用默认值
+		SyncCron:      value("SYNC_CRON", "20 */12 * * *"),                                                                        // 数据库settings表中的配置优先，其次环境变量，否则使用默认值
 	}
 }
 

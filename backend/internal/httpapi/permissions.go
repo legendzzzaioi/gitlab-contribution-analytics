@@ -9,6 +9,7 @@ import (
 	"gitlab-analytics/internal/model"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/gorm"
 )
 
 // UserPermissionUser 用户权限列表
@@ -38,6 +39,15 @@ type UserPermissionResource struct {
 	StorageSize int64 `json:"storageSize,omitempty"`
 }
 
+// visibleGitLabUserIDs 返回所有未隐藏用户的 GitLab 用户 ID 子查询
+// 注意：members.user_id 存的是 GitLab 用户 ID，必须用 git_lab_user_id 匹配
+func (s *Server) visibleGitLabUserIDs() *gorm.DB {
+	return s.db.Model(&model.User{}).
+		Select("git_lab_user_id").
+		Where("git_lab_user_id IS NOT NULL").
+		Where("(is_hidden = ? OR is_hidden IS NULL)", false)
+}
+
 // getPermissionsTree 获取权限树
 func (s *Server) getPermissionsTree(c *gin.Context) {
 	var groups []model.Group
@@ -59,7 +69,9 @@ func (s *Server) getPermissionsTree(c *gin.Context) {
 	}
 
 	var members []model.Member
-	if err := s.db.Find(&members).Error; err != nil {
+	if err := s.db.
+		Where("user_id IN (?)", s.visibleGitLabUserIDs()).
+		Find(&members).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
 			"message": err.Error(),
 		})
@@ -79,25 +91,29 @@ func (s *Server) getUsersWithPermissions(c *gin.Context) {
 
 	var users []UserPermissionUser
 
-	q := s.db.Model(&model.Member{}).
+	// 使用 JOIN，按 git_lab_user_id 关联，避免子查询 ID 空间不一致
+	q := s.db.Table("members AS m").
+		Joins("JOIN users AS u ON u.git_lab_user_id = m.user_id").
+		Where("u.git_lab_user_id IS NOT NULL").
+		Where("(u.is_hidden = ? OR u.is_hidden IS NULL)", false).
 		Select(`
-			user_id AS user_id,
-			MAX(user_name) AS user_name,
-			MAX(username) AS username,
+			m.user_id AS user_id,
+			MAX(m.user_name) AS user_name,
+			MAX(m.username) AS username,
 			COUNT(DISTINCT CASE
-				WHEN target_type = 'group' THEN target_git_lab_id
+				WHEN m.target_type = 'group' THEN m.target_git_lab_id
 			END) AS group_count,
 			COUNT(DISTINCT CASE
-				WHEN target_type = 'project' THEN target_git_lab_id
+				WHEN m.target_type = 'project' THEN m.target_git_lab_id
 			END) AS project_count
 		`).
-		Group("user_id").
+		Group("m.user_id").
 		Order("user_name ASC")
 
 	if search != "" {
 		keyword := "%" + search + "%"
 		q = q.Where(
-			"user_name LIKE ? OR username LIKE ?",
+			"m.user_name LIKE ? OR m.username LIKE ?",
 			keyword,
 			keyword,
 		)
@@ -132,6 +148,7 @@ func (s *Server) getUserPermissions(c *gin.Context) {
 	var members []model.Member
 	if err := s.db.
 		Where("user_id = ?", userID).
+		Where("user_id IN (?)", s.visibleGitLabUserIDs()).
 		Order("target_type ASC, access_level DESC").
 		Find(&members).Error; err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{
